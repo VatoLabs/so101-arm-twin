@@ -1,0 +1,476 @@
+{
+ "note": "Exploratory, post hoc, not pre-registered. One generic set per left-out arm: fitted on about one minute of moving data from each of the other nine public arms, starting from pid5. The key is the arm that was left out.",
+ "seconds_per_training_arm": 60,
+ "arms": {
+  "DecisionFacts/Physical_AI_SO101_Test_Tube_Nesting_Task": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 16.813967801642573,
+     "slewmax": 2.1245361393866413,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6241073980680778,
+     "frictionloss": 0.15773835371368725,
+     "armature": 0.03199806030046238
+    },
+    "shoulder_lift": {
+     "kp": 21.444391292958656,
+     "slewmax": 2.88825276578989,
+     "forcerange": 7.1515324025127525,
+     "damping": 2.0266486249063544,
+     "frictionloss": 0.4240943631229497,
+     "armature": 0.05642532339871868
+    },
+    "elbow_flex": {
+     "kp": 15.127837399564907,
+     "slewmax": 3.540508907873209,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.4919209673747693,
+     "frictionloss": 0.3215089669691133,
+     "armature": 0.03174402177323764
+    },
+    "wrist_flex": {
+     "kp": 11.95897523134156,
+     "slewmax": 3.519446458899584,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.1878492801879095,
+     "frictionloss": 0.11373586278288936,
+     "armature": 0.031970041870641015
+    },
+    "wrist_roll": {
+     "kp": 18.476726822068358,
+     "slewmax": 2.7565300237540606,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7864279223903015,
+     "frictionloss": 0.13643079410912368,
+     "armature": 0.03668778453478446
+    }
+   },
+   "cost_end": 0.00011270040609372289,
+   "iterations": 11,
+   "segments": 70
+  },
+  "IlyaGusev/so101_pick_gum": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 17.357720907527224,
+     "slewmax": 2.110680417475067,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6472368428867765,
+     "frictionloss": 0.15683658242737175,
+     "armature": 0.034188539541114414
+    },
+    "shoulder_lift": {
+     "kp": 19.546566201999003,
+     "slewmax": 2.907511399341706,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.8250652595117278,
+     "frictionloss": 0.44143294882385026,
+     "armature": 0.05057707652851965
+    },
+    "elbow_flex": {
+     "kp": 14.64746902338269,
+     "slewmax": 3.377474010820521,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.40612042993637,
+     "frictionloss": 0.3071247049815842,
+     "armature": 0.028347867820759022
+    },
+    "wrist_flex": {
+     "kp": 9.704776956271202,
+     "slewmax": 3.4726881115782255,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.9392440617853064,
+     "frictionloss": 0.1114888050978111,
+     "armature": 0.02729717306506996
+    },
+    "wrist_roll": {
+     "kp": 18.298310991768858,
+     "slewmax": 2.8484459744010473,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7734216646893384,
+     "frictionloss": 0.13940853801870498,
+     "armature": 0.040677829742938494
+    }
+   },
+   "cost_end": 0.0001316524489280344,
+   "iterations": 9,
+   "segments": 63
+  },
+  "TomasAnderegg/so101_pill_sorting_v3": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 16.447127925681134,
+     "slewmax": 2.1221740750656415,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.5790306978923427,
+     "frictionloss": 0.16223735307557932,
+     "armature": 0.033694259007027105
+    },
+    "shoulder_lift": {
+     "kp": 19.254678026896784,
+     "slewmax": 2.924936412077102,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.8576554822199736,
+     "frictionloss": 0.4109042904265829,
+     "armature": 0.05157935299840697
+    },
+    "elbow_flex": {
+     "kp": 13.714426113858437,
+     "slewmax": 3.5216701334603098,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.3400701621742086,
+     "frictionloss": 0.3162690543274199,
+     "armature": 0.026317839844571665
+    },
+    "wrist_flex": {
+     "kp": 9.251048252623768,
+     "slewmax": 3.5054027777108034,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.9107535414674859,
+     "frictionloss": 0.0996180349519679,
+     "armature": 0.026178256278288386
+    },
+    "wrist_roll": {
+     "kp": 17.648392116070312,
+     "slewmax": 2.8270511645556486,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7240417121999971,
+     "frictionloss": 0.1369479827590209,
+     "armature": 0.03871361880568598
+    }
+   },
+   "cost_end": 0.00016440108890273085,
+   "iterations": 12,
+   "segments": 68
+  },
+  "aswinkumar99/LeRobot-SO101-task3-single-sponge-with-distractors-fixed-locations": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 16.92580557456532,
+     "slewmax": 2.1262056528504294,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6443360810416903,
+     "frictionloss": 0.151452372927159,
+     "armature": 0.03258326353042256
+    },
+    "shoulder_lift": {
+     "kp": 18.694750087864534,
+     "slewmax": 2.9013961473302126,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7812214997417255,
+     "frictionloss": 0.42120202818666425,
+     "armature": 0.04877966646620376
+    },
+    "elbow_flex": {
+     "kp": 13.804592610100102,
+     "slewmax": 3.5314959630008387,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.358208212605083,
+     "frictionloss": 0.3090915747646638,
+     "armature": 0.02965525124704647
+    },
+    "wrist_flex": {
+     "kp": 8.850212742849559,
+     "slewmax": 3.52759946055284,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.873241248708754,
+     "frictionloss": 0.1021041986962335,
+     "armature": 0.026721663460554348
+    },
+    "wrist_roll": {
+     "kp": 17.484183937171657,
+     "slewmax": 2.815334604963248,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6988748239949367,
+     "frictionloss": 0.14019766088085187,
+     "armature": 0.03875258733646042
+    }
+   },
+   "cost_end": 0.00015098582405818138,
+   "iterations": 12,
+   "segments": 66
+  },
+  "cagataydev/so101-tic-tac-toe": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 16.562129776686625,
+     "slewmax": 2.1764191357297915,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6607438464461013,
+     "frictionloss": 0.1564953769546316,
+     "armature": 0.03526125096879093
+    },
+    "shoulder_lift": {
+     "kp": 18.636799250803083,
+     "slewmax": 2.9118292141207647,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7660275432712178,
+     "frictionloss": 0.4499046690584921,
+     "armature": 0.05008223038805974
+    },
+    "elbow_flex": {
+     "kp": 13.939794902584978,
+     "slewmax": 3.5938971567155296,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.3905622140899898,
+     "frictionloss": 0.3005246815947598,
+     "armature": 0.028277987767331023
+    },
+    "wrist_flex": {
+     "kp": 9.685705739507124,
+     "slewmax": 3.5780613664737935,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.9660739273754458,
+     "frictionloss": 0.11224745072260159,
+     "armature": 0.029746187761934592
+    },
+    "wrist_roll": {
+     "kp": 17.44346389330504,
+     "slewmax": 2.858151041270528,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.722118077571155,
+     "frictionloss": 0.1403603794539634,
+     "armature": 0.04085291549204726
+    }
+   },
+   "cost_end": 0.00015197264139886469,
+   "iterations": 16,
+   "segments": 61
+  },
+  "dongyoonkim/so101-eraser-90ep-wrist": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 16.825883459673758,
+     "slewmax": 2.1206706173090604,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6142755039913324,
+     "frictionloss": 0.16535880282191248,
+     "armature": 0.0331754603886602
+    },
+    "shoulder_lift": {
+     "kp": 18.905417938269785,
+     "slewmax": 2.880046747887332,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7588310268462695,
+     "frictionloss": 0.45103396195834267,
+     "armature": 0.04834785586826485
+    },
+    "elbow_flex": {
+     "kp": 14.002643827907573,
+     "slewmax": 3.51417005628104,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.3637877815564856,
+     "frictionloss": 0.3001579152718886,
+     "armature": 0.027082469401052793
+    },
+    "wrist_flex": {
+     "kp": 9.376106069290735,
+     "slewmax": 3.450978879004017,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.9035625062862751,
+     "frictionloss": 0.11011538158937127,
+     "armature": 0.025548310073035006
+    },
+    "wrist_roll": {
+     "kp": 17.074715499175028,
+     "slewmax": 2.74901961684805,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6214578098786454,
+     "frictionloss": 0.13512431262183305,
+     "armature": 0.03520388425136242
+    }
+   },
+   "cost_end": 0.00015235770733850615,
+   "iterations": 9,
+   "segments": 66
+  },
+  "ewinchell07/so101-spinning-table-all": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 15.971800495243647,
+     "slewmax": 2.1311988745364467,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.555734677605976,
+     "frictionloss": 0.15465549665233833,
+     "armature": 0.031511093728303824
+    },
+    "shoulder_lift": {
+     "kp": 18.856049138883314,
+     "slewmax": 2.842273955893824,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.8124008382132193,
+     "frictionloss": 0.43281214527020095,
+     "armature": 0.048095970495862145
+    },
+    "elbow_flex": {
+     "kp": 13.768819446556824,
+     "slewmax": 3.6097203901814723,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.3819828286264901,
+     "frictionloss": 0.29946585054676494,
+     "armature": 0.02618689025920664
+    },
+    "wrist_flex": {
+     "kp": 9.0500703646983,
+     "slewmax": 3.532932713990247,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.8982411140682525,
+     "frictionloss": 0.10204706940069129,
+     "armature": 0.02489916555668589
+    },
+    "wrist_roll": {
+     "kp": 17.220543252583315,
+     "slewmax": 2.6701845386079692,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6900602032684624,
+     "frictionloss": 0.13737939082917713,
+     "armature": 0.03875143568153357
+    }
+   },
+   "cost_end": 0.00015020720701389623,
+   "iterations": 16,
+   "segments": 62
+  },
+  "geonmin-kim/SO101-lv4-3color-cube-mat-to-mat-no-human-reset-v1": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 17.39623691354169,
+     "slewmax": 2.036511415899383,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.5778211725429205,
+     "frictionloss": 0.1699537152545061,
+     "armature": 0.030596346337376085
+    },
+    "shoulder_lift": {
+     "kp": 18.684101138996603,
+     "slewmax": 2.870548904719781,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7147108335924273,
+     "frictionloss": 0.44676340944914716,
+     "armature": 0.04557546747189868
+    },
+    "elbow_flex": {
+     "kp": 13.84506557736355,
+     "slewmax": 3.5153147869500208,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.3497166983838917,
+     "frictionloss": 0.29743554872260697,
+     "armature": 0.025609361500586365
+    },
+    "wrist_flex": {
+     "kp": 8.90947570418357,
+     "slewmax": 3.4595441955079513,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.8642116456572358,
+     "frictionloss": 0.10094132715046063,
+     "armature": 0.024961033764677253
+    },
+    "wrist_roll": {
+     "kp": 17.73860919205132,
+     "slewmax": 2.7928307384636604,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.716322166670905,
+     "frictionloss": 0.13670834762161632,
+     "armature": 0.037974267806965646
+    }
+   },
+   "cost_end": 0.0001426379034723419,
+   "iterations": 10,
+   "segments": 65
+  },
+  "shilpitha-03/so101_cube_in_box": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 17.34743727873753,
+     "slewmax": 2.1279780036528115,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6857386900605673,
+     "frictionloss": 0.1565350004478704,
+     "armature": 0.03878211773584597
+    },
+    "shoulder_lift": {
+     "kp": 15.492226016997444,
+     "slewmax": 2.8639839895872456,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.3951343322422212,
+     "frictionloss": 0.4542245762934878,
+     "armature": 0.03689302494033487
+    },
+    "elbow_flex": {
+     "kp": 13.599808505464589,
+     "slewmax": 3.568402159450824,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.351983854133794,
+     "frictionloss": 0.28963895019858554,
+     "armature": 0.029538678975637327
+    },
+    "wrist_flex": {
+     "kp": 9.96400152408845,
+     "slewmax": 3.499526060287287,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.975066873650582,
+     "frictionloss": 0.11546728902408121,
+     "armature": 0.028587090519829966
+    },
+    "wrist_roll": {
+     "kp": 17.758208407916495,
+     "slewmax": 2.816813717397619,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7251352520825949,
+     "frictionloss": 0.14318857298147986,
+     "armature": 0.03994050215010827
+    }
+   },
+   "cost_end": 0.00013307444416942664,
+   "iterations": 14,
+   "segments": 67
+  },
+  "youliangtan/so101-table-cleanup": {
+   "per_joint": {
+    "shoulder_pan": {
+     "kp": 16.554975335882258,
+     "slewmax": 2.129668562986165,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6083124851005552,
+     "frictionloss": 0.15964108477928488,
+     "armature": 0.03141860502043438
+    },
+    "shoulder_lift": {
+     "kp": 18.67579465639224,
+     "slewmax": 2.9147914774536505,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.7647075802959853,
+     "frictionloss": 0.4410573533108839,
+     "armature": 0.04833832607462824
+    },
+    "elbow_flex": {
+     "kp": 13.867468549835799,
+     "slewmax": 3.582439591058142,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.3514642320143253,
+     "frictionloss": 0.30765849166298226,
+     "armature": 0.026189887690141966
+    },
+    "wrist_flex": {
+     "kp": 8.91166297867443,
+     "slewmax": 3.0865577863982265,
+     "forcerange": 7.1515324025127525,
+     "damping": 0.8218438304582139,
+     "frictionloss": 0.10544993699513684,
+     "armature": 0.023097116713350532
+    },
+    "wrist_roll": {
+     "kp": 17.2296131723386,
+     "slewmax": 2.839292474435845,
+     "forcerange": 7.1515324025127525,
+     "damping": 1.6682374206874702,
+     "frictionloss": 0.13714328214191945,
+     "armature": 0.03679405605788963
+    }
+   },
+   "cost_end": 0.0001435626468906488,
+   "iterations": 20,
+   "segments": 69
+  }
+ }
+}

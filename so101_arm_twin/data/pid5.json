@@ -1,0 +1,14 @@
+{
+ "name": "pid5",
+ "description": "Generic STS3215 servo values for the SO-101 arm joints, one set for all five joints. Units: kp N m/rad, slewmax rad/s, forcerange N m, damping N m s/rad, frictionloss N m, armature kg m^2.",
+ "timestep": 0.005,
+ "noslip_iterations": 20,
+ "values": {
+  "kp": 21.611692628135145,
+  "slewmax": 2.8713844759585845,
+  "forcerange": 7.1515324025127525,
+  "damping": 1.5615752367977693,
+  "frictionloss": 0.19045493535364824,
+  "armature": 0.023921280906875945
+ }
+}
