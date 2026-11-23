@@ -1,7 +1,7 @@
 # so101-arm-twin
 
 Fit a MuJoCo model of the SO-101 arm to one real arm, using only a public LeRobot dataset recorded on that arm.
-The tool fits five servo parameters per joint, starting from a generic set called pid5.
+The tool fits six servo parameters per joint (gain, speed limit, torque limit, damping, friction, rotor inertia), starting from a generic set called pid5.
 It then replays held-out episodes and reports how far the simulated gripper tip is from the logged one, for stock
 Menagerie, the generic set and the fitted set.
 
