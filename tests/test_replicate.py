@@ -4,13 +4,14 @@
 import getpass
 import json
 import os
+import shutil
 from pathlib import Path
 
 import numpy as np
 import pytest
 import synth
 
-from so101_arm_twin import cli, config, hub, menagerie, pipeline, replicate
+from so101_arm_twin import cli, config, hub, menagerie, pipeline, replicate, rules
 
 
 def _menagerie_folder():
@@ -102,7 +103,58 @@ def test_outcome():
 
 def test_bootstrap_seed_fixed():
     num, den = [1.0, 2.0, 0.5, 3.0], [2.0, 2.5, 1.5, 2.0]
-    assert replicate._ci(num, den) == replicate._ci(num, den)
+    (a, ra), (b, rb) = replicate._ci(num, den), replicate._ci(num, den)
+    assert a == b and np.array_equal(ra, rb)
+    assert not np.array_equal(replicate._ci(num, den, replicate.boot_seed(1))[1], ra)  # split 1: own resamples
+
+
+# ------------------------------------------------------------------------------------------------- splits
+def _frames(seed, n_eps=12):
+    rng = np.random.default_rng(seed)
+    return {e: (np.arange(50) / 30, rng.normal(size=(50, 6)), rng.normal(size=(50, 6)), np.arange(50))
+            for e in range(n_eps)}
+
+
+def _rec(n_eps=12):
+    return {e: {"rule": None, "stall_joints": [], "moving_s": 10.0 + e} for e in range(n_eps)}
+
+
+def test_split_independent_of_name():
+    fr = _frames(1)
+    key = rules.content_key(fr, list(fr))
+    assert key == rules.content_key({e: tuple(x.copy() for x in v) for e, v in fr.items()}, list(fr))
+    assert key.startswith("12:") and key != rules.content_key(_frames(2), list(fr))
+    for i in range(3):
+        a = rules.split("alice/so101_day1", _rec(), rules.split_entropy("alice/so101_day1", key, i))
+        b = rules.split("local/A", _rec(), rules.split_entropy("local/A", key, i))
+        assert a == b
+    # the old rule, kept behind --split-seed-from-name, depends on the name; its split 0 is `fit`'s split
+    old = [rules.split(k, _rec(), rules.split_entropy(k, None, 0)) for k in ("alice/so101_day1", "local/A")]
+    assert old[0]["held_out"] != old[1]["held_out"]
+    assert old[0] == rules.split("alice/so101_day1", _rec())
+
+
+def test_split_deterministic():
+    key = rules.content_key(_frames(1), list(range(12)))
+    seeds = [rules.split_entropy("x/y", key, i) for i in range(5)]
+    assert seeds == [rules.split_entropy("x/y", key, i) for i in range(5)]
+    assert seeds[0] == [rules.SPLIT_SEED, 0, 0, 12, int(key.split(":")[1], 16)]
+    held = [rules.split("x/y", _rec(), s)["held_out"] for s in seeds]
+    assert held == [rules.split("x/y", _rec(), s)["held_out"] for s in seeds]
+    assert len({tuple(h) for h in held}) > 1  # the splits differ from each other
+    assert rules.split_entropy("x/y", key, 0, base_seed=1) != seeds[0]
+
+
+def test_combine():
+    rng = np.random.default_rng(0)
+    per = [([1.0 + i / 10, 0.9 + i / 10, 1.1 + i / 10], rng.normal(1 + i / 10, 0.05, 1000)) for i in range(5)]
+    c = replicate.combine(per)
+    assert c["median"] == 1.2 and c["range"] == [1.0, 1.4] and c["per_split"] == [ci for ci, _ in per]
+    pooled = np.concatenate([r for _, r in per])
+    assert c["combined"] == [np.percentile(pooled, 2.5), np.percentile(pooled, 97.5)]
+    assert c["combined"][0] < per[0][1][0] < per[-1][1][0] < c["combined"][1]
+    sp = replicate.spread([0.5, None, -1.0])
+    assert sp == {"median": -0.25, "range": [-1.0, 0.5], "per_split": [0.5, None, -1.0]}
 
 
 def test_cli_parses_and_calls_run(tmp_path, monkeypatch):
@@ -119,7 +171,9 @@ def test_cli_parses_and_calls_run(tmp_path, monkeypatch):
               "--payload-g", "B=200", "--task", "A=teleop pick", "--voltage", "12", "--cache", str(tmp_path)])
     assert seen["sources"] == ["x/so101_a", "x/so101_b"] and seen["amount"] == "60" and not seen["share_names"]
     assert seen["tags"] == {"day": {"A": "1", "B": "4"}, "payload": {"B": "200"}, "task": {"A": "teleop pick"}}
-    assert seen["voltage"] == "12"
+    assert seen["voltage"] == "12" and seen["splits"] == 5 and not seen["split_seed_from_name"]
+    cli.main(["replicate", "x/so101_a", "x/so101_b", "--out", str(tmp_path), "--splits", "3", "--split-seed-from-name"])
+    assert seen["splits"] == 3 and seen["split_seed_from_name"]
     with pytest.raises(SystemExit):
         cli.main(["replicate", "x/so101_a", "x/so101_b", "--out", str(tmp_path), "--day", "C=1"])
 
@@ -151,7 +205,7 @@ def kit_run(tmp_path_factory):
     df.to_parquet(ep)
     try:
         R = replicate.run([str(s) for s in srcs], W / "out", tags={"day": {"A": "1", "B": "2"}, "task": {"B": "pour"}},
-                          voltage="12", max_iter=2, log=lambda s: None)
+                          voltage="12", max_iter=2, splits=2, log=lambda s: None)
         yield R, W, srcs
     finally:
         config.cache, config.threads, config.offline, config.menagerie = old
@@ -171,28 +225,82 @@ def test_end_to_end_files_and_privacy(kit_run):
     assert R["datasets"]["B"]["robot_settings"] == ['{"P_Coefficient": 16, "D_Coefficient": 32}']
     assert R["datasets"]["B"]["task"] == "pour" and R["arm"]["supply_voltage_v"] == "12"
     assert R["settings"]["bootstrap"]["seed"] == 0 and R["settings"]["fit_amount"] == "60"
-    assert (W / "out" / "work" / "A" / "fit_60.json").exists()
+    assert (W / "out" / "work" / "A" / "split1" / "fit_60.json").exists()
 
 
 @needs_menagerie
 def test_end_to_end_numbers(kit_run):
     R, _, _ = kit_run
     assert {(p["fit_on"], p["scored_on"]) for p in R["pairs"]} == {("A", "B"), ("B", "A")}
-    for sc in R["scores"].values():
-        assert sc["valid"] and sc["n_compared"] == len(sc["held_out_episodes"]) >= 3
-        m = sc["models"]
-        assert set(m) == {"stock", "generic", "fit_on_A", "fit_on_B"}
-        assert all(np.isfinite(v["tip_mm"]) for v in m.values())
-        assert m["generic"]["tip_mm"] < m["stock"]["tip_mm"]
-        for k in ("fit_on_A", "fit_on_B"):
-            pt, lo, hi = m[k]["over_generic"]
-            assert lo <= pt <= hi
-            # one simulated arm behind both datasets: every fit beats the generic set on every dataset
-            assert hi < 1
-        assert len(m["generic"]["per_episode_sum_tip2"]) == len(sc["held_out_episodes"])
+    for S in R["splits"]:
+        for sc in S["scores"].values():
+            assert sc["valid"] and sc["n_compared"] == len(sc["held_out_episodes"]) >= 3
+            m = sc["models"]
+            assert set(m) == {"stock", "generic", "fit_on_A", "fit_on_B"}
+            assert all(np.isfinite(v["tip_mm"]) for v in m.values())
+            assert m["generic"]["tip_mm"] < m["stock"]["tip_mm"]
+            for k in ("fit_on_A", "fit_on_B"):
+                pt, lo, hi = m[k]["over_generic"]
+                assert lo <= pt <= hi
+                # one simulated arm behind both datasets: every fit beats the generic set on every dataset
+                assert hi < 1
+            assert len(m["generic"]["per_episode_sum_tip2"]) == len(sc["held_out_episodes"])
+        assert len(S["fits"]["A"]["x_log_factors"]) == 30
+    held = [[S["scores"][lab]["held_out_episodes"] for lab in "AB"] for S in R["splits"]]
+    assert held[0] != held[1]
     for p in R["pairs"]:
-        assert p["outcome"] == "helps" and p["retained_gain"] > 0.5
-    assert len(R["fits"]["A"]["x_log_factors"]) == 30
+        assert p["outcome"] == "helps" and p["retained_gain"]["median"] > 0.5
+        assert p["cross_over_generic"]["combined"][1] < 1
+
+
+@needs_menagerie
+def test_result_schema(kit_run):
+    R, W, _ = kit_run
+    assert R["schema"] == 2 and R["kind"] == replicate.KIND
+    assert R["settings"]["split"] == {"n": 2, "seed_from": "content", "base_seed": 0, "split_seed": rules.SPLIT_SEED,
+                                      "held_out_frac": rules.HELD_FRAC}
+    assert {"seed", "n_per_split", "combined"} <= set(R["settings"]["bootstrap"])
+    assert [S["index"] for S in R["splits"]] == [0, 1]
+    assert all(len(d["fit_split_moving_s"]) == 2 for d in R["datasets"].values())
+    for k, p in enumerate(R["pairs"]):
+        assert {"fit_on", "scored_on", "valid", "valid_splits", "tip_mm", "cross_over_generic", "own_over_generic",
+                "cross_over_own", "retained_gain", "outcome", "outcome_per_split"} <= set(p)
+        for key in ("cross_over_generic", "own_over_generic", "cross_over_own"):
+            st = p[key]
+            assert set(st) == {"median", "range", "combined", "per_split"}
+            assert st["per_split"] == [S["pairs"][k][key] for S in R["splits"]]
+            assert st["range"][0] <= st["median"] <= st["range"][1]
+            assert st["combined"][0] <= st["median"] <= st["combined"][1]
+        assert set(p["retained_gain"]) == {"median", "range", "per_split"}
+        assert p["outcome_per_split"] == [S["pairs"][k]["outcome"] for S in R["splits"]]
+    for lab, sc in R["scores"].items():
+        m = sc["models"]
+        assert set(m["fit_on_A"]) == {"tip_mm", "over_generic", "over_stock", "beats_generic_episodes"}
+        assert set(m["generic"]) == {"tip_mm", "over_stock"} and set(m["stock"]) == {"tip_mm"}
+        assert m["generic"]["tip_mm"]["per_split"] == [S["scores"][lab]["models"]["generic"]["tip_mm"]
+                                                        for S in R["splits"]]
+    md = (W / "out" / "summary.md").read_text()
+    assert "## Fit / generic on each split" in md and "combined 95 %" in md
+
+
+@needs_menagerie
+def test_hub_id_and_local_folder_agree(kit_run, tmp_path):
+    """The same data read as a Hub id (from the offline cache) and as a local folder gives the same splits and
+    numbers: the split is keyed on the content, not the name."""
+    R, _, srcs = kit_run
+    old = (config.cache, config.offline)
+    config.cache, config.offline = tmp_path / "cache", True
+    try:
+        for src, name in zip(srcs, ("synthns__other_name_1", "synthns__other_name_2")):
+            shutil.copytree(src, config.cache / name)
+        H = replicate.run(["synthns/other_name_1", "synthns/other_name_2"], tmp_path / "out", voltage="12",
+                          max_iter=2, splits=2, log=lambda s: None)
+    finally:
+        config.cache, config.offline = old
+    assert H["datasets"]["A"]["source"] == "hub" and R["datasets"]["A"]["source"] == "local"
+    assert H["pairs"] == R["pairs"] and H["scores"] == R["scores"]
+    for a, b in zip(H["splits"], R["splits"]):
+        assert a == b
 
 
 @needs_menagerie

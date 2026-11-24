@@ -1,5 +1,6 @@
 """The pre-registered episode rules and the fit / held-out split. All thresholds were fixed before any score.
 Angles here are LeRobot degrees, arm joints pan..wrist_roll; the gripper is never used."""
+import hashlib
 import zlib
 
 import numpy as np
@@ -144,11 +145,36 @@ def classify(arm, frames, all_eps):
     return rec, (env[0].tolist(), env[1].tolist()) if env else None
 
 
-def split(arm_id, rec):
-    """Clean (kept, no stall) episodes shuffled by a seed from the arm id: held-out first, fit order after."""
+def content_key(frames, all_eps):
+    """The dataset's identity from its content, not its name or folder: episode count and SHA-256 (first 16 hex
+    digits) of every episode's index, timestamps, state and action, in episode order. A Hub id and a folder holding
+    the same files get the same key."""
+    h = hashlib.sha256()
+    for e in sorted(all_eps):
+        h.update(f"{int(e)}:".encode())
+        if e in frames:
+            for x in frames[e][:3]:
+                h.update(np.ascontiguousarray(x, dtype=np.float64).tobytes())
+    return f"{len(all_eps)}:{h.hexdigest()[:16]}"
+
+
+def split_entropy(arm_id, content=None, index=0, base_seed=0):
+    """Seed of split number `index`. With `content` (a content_key): from SPLIT_SEED, the base seed, the index and the
+    content, so the name or folder of the dataset plays no part. Without: from the dataset id, as `fit` and the
+    report do; split 0 is then that original single split."""
+    if content is None:
+        h = zlib.crc32(arm_id.encode())
+        return [SPLIT_SEED, h] if index == 0 else [SPLIT_SEED, h, index]
+    n, digest = content.split(":")
+    return [SPLIT_SEED, base_seed, index, int(n), int(digest, 16)]
+
+
+def split(arm_id, rec, entropy=None):
+    """Clean (kept, no stall) episodes shuffled by a seed (default: from the arm id): held-out first, fit order
+    after. `entropy`: a seed from split_entropy."""
     clean = sorted(e for e, r in rec.items() if r["rule"] is None and not r["stall_joints"])
     stalled = sorted(e for e, r in rec.items() if r["rule"] is None and r["stall_joints"])
-    rng = np.random.default_rng([SPLIT_SEED, zlib.crc32(arm_id.encode())])
+    rng = np.random.default_rng(split_entropy(arm_id) if entropy is None else entropy)
     perm = [int(e) for e in rng.permutation(clean)]
     n_held = min(HELD_MAX, max(HELD_MIN, round(HELD_FRAC * len(clean))))
     held, fit = sorted(perm[:n_held]), perm[n_held:]

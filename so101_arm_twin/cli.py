@@ -100,7 +100,7 @@ def cmd_replicate(a):
         tags = {"day": replicate.parse_tags(a.day, L), "payload": replicate.parse_tags(a.payload_g, L),
                 "task": replicate.parse_tags(a.task, L)}
         R = replicate.run(a.datasets, a.out, amount=a.amount, share_names=a.share_names, tags=tags,
-                          voltage=a.voltage)
+                          voltage=a.voltage, splits=a.splits, split_seed_from_name=a.split_seed_from_name)
     except (ValueError, FileNotFoundError, replicate.PrivateDataError) as e:
         sys.exit(str(e))
     except pipeline.Rejected as e:
@@ -140,6 +140,11 @@ def main(argv=None):
     r.add_argument("--task", action="append", metavar="LABEL=TEXT", help="a few words on the motion, e.g. A=teleop "
                    "pick and place (written to the result as given)")
     r.add_argument("--voltage", help="supply voltage of the follower, e.g. 12 or 7.4")
+    r.add_argument("--splits", type=int, default=5, help="held-out / fit splits per dataset; fits and scores are "
+                   "repeated on each and every ratio is reported as median, range and a combined interval (default 5)")
+    r.add_argument("--split-seed-from-name", action="store_true", help="seed the splits from the dataset key (Hub id, "
+                   "or local/A for a folder) as the single-split kit did, instead of from the data content; with "
+                   "--splits 1 this gives the earlier numbers")
     r.add_argument("--share-names", action="store_true", help="put Hub dataset ids in the result (local folder "
                    "paths are never written)")
     _common(r)

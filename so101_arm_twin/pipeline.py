@@ -24,11 +24,12 @@ class Rejected(Exception):
 
 
 # ------------------------------------------------------------------------------------------------- select
-def select(did, out, own=False, min_fit_s=None):
+def select(did, out, own=False, min_fit_s=None, split_seed=None):
     """Download the dataset's metadata and joint data, apply every gate and episode rule, split fit / held-out.
     Writes <out>/selection.json and returns the arm record.
     own: the user's own recording (hub.own_gate instead of the public-data name and size gates).
-    min_fit_s: moving seconds the fit split needs (default rules.FIT_MIN_MOVING_S)."""
+    min_fit_s: moving seconds the fit split needs (default rules.FIT_MIN_MOVING_S).
+    split_seed: function arm record -> split seed (rules.split_entropy); default the seed from the dataset id."""
     min_fit_s = rules.FIT_MIN_MOVING_S if min_fit_s is None else min_fit_s
     try:
         info = json.loads(hub.fetch(did, "meta/info.json").read_text())
@@ -67,7 +68,8 @@ def select(did, out, own=False, min_fit_s=None):
     rec, env = rules.classify(arm, frames, sorted(paths))
     arm["episodes"] = {str(e): v for e, v in rec.items()}
     arm["envelope_deg"] = env
-    arm["split"] = sp = rules.split(did, rec)
+    arm["content_key"] = rules.content_key(frames, sorted(paths))
+    arm["split"] = sp = rules.split(did, rec, split_seed(arm) if split_seed else None)
     kept = [v for v in rec.values() if v["rule"] is None]
     post = sum(v["post_warmup"] for v in kept)
     arm["in_range_frac"] = sum(v["in_range"] for v in kept) / post if post else 0.0

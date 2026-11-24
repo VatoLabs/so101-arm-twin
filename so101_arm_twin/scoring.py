@@ -88,6 +88,12 @@ def boot_ratio(groups, num, den, seed=BOOT_SEED, n=BOOT_N):
     """Paired bootstrap, stratified by arm: resample each arm's held-out episodes with replacement. Statistic:
     sqrt(sum num / sum den) over all resampled moving rows (pooled RMS ratio). Returns (point, lo, hi) at 95 %.
     `groups`: one dict per arm, each holding per-episode squared-error sums under the keys `num` and `den`."""
+    point, r = boot_draws(groups, num, den, seed, n)
+    return point, float(np.percentile(r, 2.5)), float(np.percentile(r, 97.5))
+
+
+def boot_draws(groups, num, den, seed=BOOT_SEED, n=BOOT_N):
+    """(point, the n bootstrap ratios) of boot_ratio."""
     rng = np.random.default_rng(seed)
     point = float(np.sqrt(sum(np.sum(g[num]) for g in groups) / sum(np.sum(g[den]) for g in groups)))
     sn, sd = np.zeros(n), np.zeros(n)
@@ -96,5 +102,4 @@ def boot_ratio(groups, num, den, seed=BOOT_SEED, n=BOOT_N):
         idx = rng.integers(0, k, (n, k))
         sn += np.asarray(g[num])[idx].sum(1)
         sd += np.asarray(g[den])[idx].sum(1)
-    r = np.sqrt(sn / sd)
-    return point, float(np.percentile(r, 2.5)), float(np.percentile(r, 97.5))
+    return point, np.sqrt(sn / sd)
