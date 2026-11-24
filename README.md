@@ -73,6 +73,15 @@ so101-arm-twin score DIR --params loao                    # add the leave-one-ar
 so101-arm-twin score DIR --params my_params.json          # add any parameter file with a "per_joint" entry
 ```
 
+To test whether a fit carries across days or tasks on your own arm, give two or more of your own datasets:
+
+```
+so101-arm-twin replicate path/to/dataset_day1 path/to/dataset_day2 --out runs/replicate
+```
+
+It fits each one and scores every fit on every dataset's held-out episodes. It reads logs only and moves nothing.
+See [docs/replicate.md](docs/replicate.md) for what to record, what the numbers mean and how to share a result.
+
 `--cache DIR` sets where datasets are stored (default `~/.cache/so101-arm-twin`). `--offline` uses only files
 already in the cache. `--threads N` sets rollout threads and worker processes (default 8).
 
@@ -166,6 +175,9 @@ of dropping the episode.
 pip install -e ".[test]"
 pytest
 ```
+
+The replication tests replay a small synthetic arm in MuJoCo. They need Menagerie's `robotstudio_so101` folder on
+disk (the tool's cache after a first run, or `SO101_MENAGERIE=path/to/robotstudio_so101`) and are skipped without it.
 
 ## Licence
 
