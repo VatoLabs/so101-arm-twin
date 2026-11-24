@@ -65,13 +65,33 @@ The datasets are labelled A, B, C in the order given. `--day`, `--task`, `--payl
 optional and are written to the result as you give them. Use relative day numbers, not dates.
 
 Other options: `--amount 180` fits on 3 minutes of motion instead of one (every dataset then needs 3 minutes of
-motion in its fit split), and `--amount primary` on up to 10 minutes (at least one). `--menagerie`, `--cache`, `--threads` and `--offline` work as for `fit`
+motion in its fit split), and `--amount primary` on up to 10 minutes (at least one). `--splits N` sets the number of
+held-out / fit splits (default 5, see below). `--menagerie`, `--cache`, `--threads` and `--offline` work as for `fit`
 (see the README). On first use the tool downloads the pinned MuJoCo Menagerie SO-101 model.
 
-What it does, for each dataset: the same gates, episode rules and seeded fit / held-out split as `fit`, then a fit
-on the first minute of moving data of the fit split. Then every fit is replayed on every dataset's held-out
-episodes next to stock Menagerie and the generic set (pid5). In our test on two small synthetic datasets with 8
-threads the whole run took about 25 s.
+What it does, for each dataset: the same gates and episode rules as `fit`, then 5 different random splits of the
+clean episodes into held-out (30 %, 3 to 20 episodes) and fit episodes. On each split it fits on the first minute
+of moving data of the fit episodes, then replays every fit on every dataset's held-out episodes of that split next
+to stock Menagerie and the generic set (pid5). Run time grows with the number of splits: on two small synthetic
+datasets with 8 threads one split took about 25 s; on the public nevertmr pair (431 and 184 episodes) 5 splits took
+about 5 minutes.
+
+### Why several splits
+
+Which episodes land in the held-out set moves the result. On the public nevertmr pair, one split gave
+fit A on B = 1.55 x generic and another gave 1.31 x, each with an episode interval that did not cover the
+other's point (see `replicate_check_nevertmr.md`). With 5 splits the same pair gives 1.33, range 1.04 to 1.45,
+combined interval [0.89, 1.64]. One split is one draw. The kit therefore repeats the whole
+split, fit and score on several splits and reports how much the number moves.
+
+The splits are seeded from the data itself, not from its name: from a base seed (0), the split number and a
+content key (the episode count and a SHA-256 hash of every episode's timestamps, joint states and actions). The same
+data passed as a Hub id or as a folder, under any folder name, gets the same splits and the same numbers. The
+content key stays in `work/`; it is not written to `result.json`.
+
+`--split-seed-from-name` brings back the old seeding, from the dataset key (the Hub id, or `local/A`, `local/B`
+for folders, in the order given). Split 0 is then the split of `fit` and of the earlier single-split kit, so
+`--splits 1 --split-seed-from-name` reproduces the earlier numbers exactly. Use it only to compare with them.
 
 ## Output
 
@@ -81,7 +101,7 @@ threads the whole run took about 25 s.
 |---|---|---|
 | `result.json` | every number below, the fitted values, per-episode error sums, versions and settings | yes |
 | `summary.md` | the tables below | yes |
-| `work/A/`, `work/B/`, ... | the usual `fit` files per dataset (selection, fit, model, score) | no, they hold dataset ids |
+| `work/A/`, `work/B/`, ... | the selection per dataset, and per split (`split0/`, `split1/`, ...) the split, fit, model and score | no, they hold dataset ids |
 
 `result.json` and `summary.md` name datasets only as A, B, C. They hold no user name, no file path and no Hub id,
 unless you pass `--share-names`, which adds Hub ids (never local paths). Before writing, the kit checks both files
@@ -96,15 +116,32 @@ All errors are the distance between the gripper tip of the replayed model and th
 encoder angles through the arm's forward kinematics, as RMS over moving rows (tip faster than 20 mm/s, after the
 first 0.5 s) of the held-out episodes. This is the same scorer as the report. It is not a camera measurement.
 
-- `tip mm`: that error for stock Menagerie, the generic set and each fit.
-- `x generic [95 % CI]`: the model's error divided by the generic set's, with a 95 % interval from resampling
-  held-out episodes (5,000 draws, seed 0). Below 1 means better than the generic set.
+Every number is computed on each split. The tables show, per number:
+
+- `median`: the median over splits.
+- `range over splits`: the lowest and highest split value. A wide range means the choice of held-out episodes
+  matters as much as the arm.
+- `combined 95 %`: an interval that covers both the choice of split and the choice of held-out episodes. Within
+  each split the held-out episodes are resampled with replacement (5,000 draws, seed 0 on split 0 and [0, i] on
+  split i) and the ratio recomputed on each draw; the draws of all splits are pooled (5 x 5,000) and the interval is
+  their 2.5 and 97.5 percentiles. Pooling draws from splits that disagree widens the interval, which is the point:
+  one split's interval alone understates the uncertainty.
+
+The rows:
+
+- `tip mm`: that error for stock Menagerie, the generic set and each fit (median, and range over splits).
+- `x generic`: the model's error divided by the generic set's. Below 1 means better than the generic set.
 - `fit / own fit`: a fit from another dataset divided by the dataset's own fit. Near 1 means the other fit is as
   good as fitting this dataset itself.
 - `share of own gain kept`: how much of the own fit's improvement over the generic set the other fit keeps
   (1 = all of it, 0 = none, below 0 = worse than the generic set).
-- `reading`: `helps` if the whole interval of `fit / generic` is below 1, `hurts` if it is above 1, `unclear` if it
-  spans 1.
+- `reading`: `helps` if the whole combined interval of `fit / generic` is below 1, `hurts` if it is above 1,
+  `unclear` if it spans 1. `readings per split` counts the same reading made on each split's own interval.
+- `Fit / generic on each split`: every split's value with its own 95 % episode interval.
+
+`result.json` keeps everything per split under `splits` (fits, per-episode error sums, every ratio with its interval),
+and the summaries under `scores` and `pairs` (`median`, `range`, `combined`, `per_split`). Its `schema` is 2; the
+single-split kit wrote 1.
 
 How to read your result: if fits from other days and tasks keep most of the own fit's gain, that is a point for
 "the fit describes the arm". If they hurt, the fit learned the motion of its own dataset. One arm is one point
