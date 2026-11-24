@@ -16,16 +16,30 @@ BAD_WORDS = ("sim", "mujoco", "isaac", "newton", "genesis", "synthetic", "proced
 WRIST_WORDS = ("wrist", "gripper", "hand", "eef")
 TICK_DEG = 360 / 4095  # LeRobot degrees: (raw - mid) * 360 / 4095
 GRID_TOL = 0.02
+OWN_ROBOT_TYPES = {"so101_follower", "so_follower"}  # own data: LeRobot's SO follower names; so100_follower refused
+LOCAL = {}  # dataset key -> folder of a LeRobot dataset on disk (own recordings); never downloaded or written to
 
 
 # ------------------------------------------------------------------------------------------------- files
+def register_local(did, folder):
+    """Read dataset `did` from a LeRobot dataset folder on disk (meta/info.json, meta/episodes, data/)."""
+    folder = Path(folder).expanduser()
+    if not (folder / "meta" / "info.json").exists():
+        raise FileNotFoundError(f"no meta/info.json in {folder}")
+    LOCAL[did] = folder
+
+
 def local_dir(did):
-    return config.cache / did.replace("/", "__")
+    return LOCAL[did] if did in LOCAL else config.cache / did.replace("/", "__")
+
+
+def _no_hub(did):
+    return config.offline or did in LOCAL
 
 
 def fetch(did, filename):
-    """Path of one dataset file in the cache, downloaded if needed (offline: must be there already)."""
-    if config.offline:
+    """Path of one dataset file in the cache, downloaded if needed (offline or local: must be there already)."""
+    if _no_hub(did):
         p = local_dir(did) / filename
         if not p.exists():
             raise FileNotFoundError(f"offline and not in the cache: {p}")
@@ -38,7 +52,7 @@ def episode_index(did, info):
     """({episode: data file path}, whether the metadata has a robot_settings column)."""
     import pandas as pd
     if info["codebase_version"] == "v3.0":
-        if config.offline:
+        if _no_hub(did):
             files = [str(p.relative_to(local_dir(did))) for p in local_dir(did).glob("meta/episodes/**/*.parquet")]
         else:
             from huggingface_hub import HfApi
@@ -62,7 +76,7 @@ def data_files_and_sizes(did, paths):
     """(sorted data files, bytes still to download). Sizes are read from the Hub before any download."""
     files = sorted(set(paths.values()))
     missing = [f for f in files if not (local_dir(did) / f).exists()]
-    if config.offline or not missing:
+    if _no_hub(did) or not missing:
         return files, 0
     from huggingface_hub import HfApi
     size = {}
@@ -135,6 +149,48 @@ def meta_gate(did, info):
     if model_of(did, info["robot_type"]) is None:
         return "model unknown (so_follower, no so100/so101 in name)"
     return None
+
+
+def own_gate(info):
+    """None if meta/info.json of the user's own recording passes, else the reason. Like meta_gate without the
+    name rules (own datasets can have any name; the user states it is an SO-101 follower) and without the
+    10-episode minimum (the split rules decide whether there is enough data)."""
+    if info.get("codebase_version") not in ("v2.1", "v3.0"):
+        return f"codebase_version {info.get('codebase_version')}"
+    if info.get("robot_type") not in OWN_ROBOT_TYPES:
+        return f"robot_type {info.get('robot_type')} (needs one of {sorted(OWN_ROBOT_TYPES)})"
+    feats = info.get("features", {})
+    for k in ("observation.state", "action"):
+        if feats.get(k, {}).get("names") != NAMES:
+            return f"{k} names {str(feats.get(k, {}).get('names'))[:60]}"
+    if (info.get("fps") or 0) < 20:
+        return f"fps {info.get('fps')}"
+    if any(x.get("dtype") == "image" for x in feats.values()):
+        return "images stored in parquet"
+    return None
+
+
+def robot_settings(did, info):
+    """Distinct values of a robot_settings column in the episode metadata (servo registers or firmware, when a
+    recorder logs them), as JSON-safe values; [] when the column is absent."""
+    import pandas as pd
+    if info["codebase_version"] == "v3.0":
+        files = sorted(str(p.relative_to(local_dir(did))) for p in local_dir(did).glob("meta/episodes/**/*.parquet"))
+        df = pd.concat([pd.read_parquet(fetch(did, p)) for p in files]) if files else pd.DataFrame()
+        vals = list(df["robot_settings"]) if "robot_settings" in df.columns else []
+    else:
+        rows = [json.loads(x) for x in fetch(did, "meta/episodes.jsonl").read_text().splitlines() if x.strip()]
+        vals = [r["robot_settings"] for r in rows if "robot_settings" in r]
+    out = []
+    for v in vals:
+        v = v.tolist() if hasattr(v, "tolist") else v
+        try:
+            v = json.loads(json.dumps(v))
+        except (TypeError, ValueError):
+            v = str(v)
+        if v not in out:
+            out.append(v)
+    return out
 
 
 def so101_gate(did, info):

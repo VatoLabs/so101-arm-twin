@@ -1,4 +1,5 @@
-"""Command line: `so101-arm-twin fit <hf_dataset_id> --out DIR` and `so101-arm-twin score DIR`."""
+"""Command line: `so101-arm-twin fit <hf_dataset_id> --out DIR`, `so101-arm-twin score DIR` and
+`so101-arm-twin replicate DATASET DATASET [...] --out DIR`."""
 import argparse
 import json
 import os
@@ -91,6 +92,23 @@ def cmd_score(a):
     _report(arm, pipeline.score(arm, a.out, extra))
 
 
+def cmd_replicate(a):
+    from . import pipeline, replicate
+    _setup(a)
+    L = replicate.labels(len(a.datasets))
+    try:
+        tags = {"day": replicate.parse_tags(a.day, L), "payload": replicate.parse_tags(a.payload_g, L),
+                "task": replicate.parse_tags(a.task, L)}
+        R = replicate.run(a.datasets, a.out, amount=a.amount, share_names=a.share_names, tags=tags,
+                          voltage=a.voltage)
+    except (ValueError, FileNotFoundError, replicate.PrivateDataError) as e:
+        sys.exit(str(e))
+    except pipeline.Rejected as e:
+        sys.exit(f"rejected at {e.args[0]}: {e.args[1]}")
+    print("\n" + replicate.summary(R))
+    print(f"wrote {Path(a.out) / 'result.json'} and {Path(a.out) / 'summary.md'} (share these two; work/ stays local)")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="so101-arm-twin", description="Fit a MuJoCo SO-101 model to one arm's public "
                                  "LeRobot dataset and score it on held-out episodes.")
@@ -109,6 +127,23 @@ def main(argv=None):
     s.add_argument("--name", default="custom", help="label for --params (default custom)")
     _common(s)
     s.set_defaults(run=cmd_score)
+    r = sub.add_parser("replicate", help="passive replication on your own arm: fit each of your datasets and score "
+                       "every fit on every dataset's held-out episodes (reads logs only, moves nothing)")
+    r.add_argument("datasets", nargs="+", help="two or more LeRobot datasets from one SO-101 follower: dataset folders "
+                   "(with meta/info.json) or Hub ids; labelled A, B, C ... in this order")
+    r.add_argument("--out", required=True, help="output folder")
+    r.add_argument("--amount", default="60", help="fit data per dataset: 60 (default, one minute of moving data), "
+                   "180, or primary (up to 600 s)")
+    r.add_argument("--day", action="append", metavar="LABEL=N", help="recording day number, e.g. A=1 --day B=3 "
+                   "(relative days, not dates)")
+    r.add_argument("--payload-g", action="append", metavar="LABEL=G", help="payload held or mounted, grams, e.g. A=0")
+    r.add_argument("--task", action="append", metavar="LABEL=TEXT", help="a few words on the motion, e.g. A=teleop "
+                   "pick and place (written to the result as given)")
+    r.add_argument("--voltage", help="supply voltage of the follower, e.g. 12 or 7.4")
+    r.add_argument("--share-names", action="store_true", help="put Hub dataset ids in the result (local folder "
+                   "paths are never written)")
+    _common(r)
+    r.set_defaults(run=cmd_replicate)
     a = ap.parse_args(argv)
     if getattr(a, "params", None) == "loao":
         from importlib import resources

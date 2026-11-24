@@ -24,17 +24,20 @@ class Rejected(Exception):
 
 
 # ------------------------------------------------------------------------------------------------- select
-def select(did, out):
+def select(did, out, own=False, min_fit_s=None):
     """Download the dataset's metadata and joint data, apply every gate and episode rule, split fit / held-out.
-    Writes <out>/selection.json and returns the arm record."""
+    Writes <out>/selection.json and returns the arm record.
+    own: the user's own recording (hub.own_gate instead of the public-data name and size gates).
+    min_fit_s: moving seconds the fit split needs (default rules.FIT_MIN_MOVING_S)."""
+    min_fit_s = rules.FIT_MIN_MOVING_S if min_fit_s is None else min_fit_s
     try:
         info = json.loads(hub.fetch(did, "meta/info.json").read_text())
     except (OSError, ValueError) as e:  # gated, missing, not a LeRobot dataset (Hub errors subclass OSError)
         raise Rejected("meta", f"meta/info.json: {type(e).__name__}: {str(e)[:120]}") from e
-    why = hub.meta_gate(did, info)
+    why = hub.own_gate(info) if own else hub.meta_gate(did, info)
     if why:
         raise Rejected("meta", why)
-    why = hub.so101_gate(did, info)
+    why = None if own else hub.so101_gate(did, info)
     if why:
         raise Rejected("so101_only", why)
     try:
@@ -70,9 +73,11 @@ def select(did, out):
     arm["in_range_frac"] = sum(v["in_range"] for v in kept) / post if post else 0.0
     arm["episode_rules"] = dict(collections.Counter(v["rule"] or ("stall" if v.get("stall_joints") else "clean")
                                                     for v in rec.values()))
-    if sp["fit_moving_s"] < rules.FIT_MIN_MOVING_S:
+    if own:
+        arm["robot_settings"] = hub.robot_settings(did, info) if has_settings else []
+    if sp["fit_moving_s"] < min_fit_s:
         raise Rejected("arm_level", f"fit split has {sp['fit_moving_s']:.0f} s of moving data, needs "
-                                    f"{rules.FIT_MIN_MOVING_S:.0f} s; episodes by rule: {arm['episode_rules']}")
+                                    f"{min_fit_s:.0f} s; episodes by rule: {arm['episode_rules']}")
     if arm["in_range_frac"] < rules.MIN_IN_RANGE:
         raise Rejected("arm_level", f"only {arm['in_range_frac']:.2f} of rows inside Menagerie's joint ranges, "
                                     f"needs {rules.MIN_IN_RANGE}")
@@ -96,7 +101,7 @@ def generic_folder(out):
 
 
 # ------------------------------------------------------------------------------------------------- fit
-def lm_fit(segs, base, label):
+def lm_fit(segs, base, label, max_iter=MAX_ITER):
     """30 log factors on the generic values, ridge, forward-difference Jacobian, Levenberg-Marquardt
     (mujoco.minimize.least_squares); the best evaluated point is kept."""
     eng = engine.Engine(segs, base)
@@ -129,13 +134,13 @@ def lm_fit(segs, base, label):
             hs.append(h)
         return (res_many(np.array(X)) - r.reshape(-1, 1)) / np.array(hs)[None]
 
-    _, trace = minimize.least_squares(np.zeros(nx), residual, bounds=(lo, hi), jacobian=jacobian, max_iter=MAX_ITER,
+    _, trace = minimize.least_squares(np.zeros(nx), residual, bounds=(lo, hi), jacobian=jacobian, max_iter=max_iter,
                                       xtol=1e-4, verbose=0)
     best = min(log["history"], key=lambda h: h["cost"])
     return np.array(best["x"]), best, log, trace, lo, hi, time.time() - t0
 
 
-def fit(arm, amount, out):
+def fit(arm, amount, out, max_iter=MAX_ITER):
     """Fit on the first `amount` of the fit split. Writes <out>/fit_<amount>.json and <out>/model_<amount>/."""
     out = Path(out)
     eps = arm["split"]["amounts"][amount]["episodes"]
@@ -143,14 +148,14 @@ def fit(arm, amount, out):
     assert not set(eps) & set(arm["split"]["stall_scored"]), "fit refused a stall episode"
     Es = episodes.load(arm, eps)
     segs = [episodes.segment(f"{arm['id']}/{e}", Es[e]) for e in eps]
-    x, best, log, trace, lo, hi, wall = lm_fit(segs, generic_folder(out), f"fit {amount}")
+    x, best, log, trace, lo, hi, wall = lm_fit(segs, generic_folder(out), f"fit {amount}", max_iter)
     res = {"arm": arm["id"], "amount": amount, "episodes": eps, "moving_s": arm["split"]["amounts"][amount]["moving_s"],
            "x": x.tolist(), "names": model.names(), "per_joint": model.per_joint(x), "generic": model.generic()["values"],
            "cost_start": log["history"][0]["cost"], "cost_end": best["cost"], "iterations": len(trace),
            "residual_evaluations": log["evals"], "wall_s": wall, "segments": len(segs),
            "rows": {"moving": int(sum(s["moving"].sum() for s in segs)), "still": int(sum(s["still"].sum() for s in segs))},
            "at_bound": [n for n, v, a, b in zip(model.names(), x, lo, hi) if np.isclose(v, a) or np.isclose(v, b)],
-           "ridge": RIDGE, "max_iter": MAX_ITER, "version": __version__, "mujoco": mujoco.__version__}
+           "ridge": RIDGE, "max_iter": max_iter, "version": __version__, "mujoco": mujoco.__version__}
     (out / f"fit_{amount}.json").write_text(json.dumps(res, indent=1))
     model.build(res["per_joint"], out / f"model_{amount}", source=f"fit_{amount}.json ({arm['id']})")
     return res
