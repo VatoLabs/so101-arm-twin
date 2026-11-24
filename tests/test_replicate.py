@@ -83,6 +83,17 @@ def test_private_strings_and_check(tmp_path):
     assert "bobns" not in words and "so101_cups" not in words
 
 
+def test_private_owner_inside_cache_folder_name(tmp_path):
+    # Real cache folders join owner and dataset: <owner>__<name> (this kit's cache, found on the public pair) and
+    # datasets--<owner>--<name> (the Hugging Face hub cache). The owner alone must be blocked too.
+    for folder in ("carolns__so101_mugs", "datasets--carolns--so101_mugs"):
+        full, words = replicate.private_strings([(str(tmp_path / folder), "local")], share_names=False)
+        assert {"carolns", "so101_mugs"} <= set(words)
+        with pytest.raises(replicate.PrivateDataError):
+            replicate.check_private('{"task": "carolns arm"}', full, words)
+        assert "datasets" not in words
+
+
 def test_outcome():
     assert replicate.outcome([0.8, 0.7, 0.9]) == "helps"
     assert replicate.outcome([1.3, 1.1, 1.5]) == "hurts"

@@ -74,7 +74,11 @@ def private_strings(sources, share_names):
         if kind == "local":
             p = Path(src).expanduser().resolve()
             full.update({src, str(p)})
-            words.update(x for x in p.parts[1:] if len(x) >= 4 and x.lower() not in GENERIC_WORDS)
+            # whole folder names, and their pieces in cache layouts that join owner and dataset name
+            # (this kit's cache: owner__name; the Hugging Face hub cache: datasets--owner--name)
+            parts = list(p.parts[1:])
+            parts += [y for x in p.parts[1:] for y in re.split(r"__|--", x) if y != x]
+            words.update(x for x in parts if len(x) >= 4 and x.lower() not in GENERIC_WORDS)
         elif share_names:
             shared.update(src.split("/"))
         else:
