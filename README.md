@@ -7,12 +7,15 @@ Menagerie, the generic set and the fitted set.
 
 It reads joint data only. It never opens a serial port and never moves a robot.
 
+The study behind it, including 26 public arms and a pre-registered blind test on a real arm, is in the report
+[Simulating a $150 robot arm](https://vatolabs.com/sysid-report).
+
 ## Install
 
 Python 3.10 or newer (tested on 3.12, Linux).
 
 ```
-git clone <this repository>
+git clone https://github.com/VatoLabs/so101-arm-twin
 cd so101-arm-twin
 pip install -e .
 ```
