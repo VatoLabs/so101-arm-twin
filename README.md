@@ -1,5 +1,11 @@
 # so101-arm-twin
 
+<p align="center"><img src="docs/img/so101_twin.jpg" alt="SO-101 arm replayed in MuJoCo" width="100%"></p>
+
+On 10 public SO-101 arms, the fitted twin put the simulated gripper tip 5.2 mm from the logged one on held-out
+episodes, against 14.2 mm for the generic set and 27.2 mm for stock Menagerie. It was better than the generic set
+on 10 of 10 arms ([results](#results-on-10-public-arms)).
+
 Fit a MuJoCo model of the SO-101 arm to one real arm, using only a public LeRobot dataset recorded on that arm.
 The tool fits six servo parameters per joint (gain, speed limit, torque limit, damping, friction, rotor inertia), starting from a generic set called pid5.
 It then replays held-out episodes and reports how far the simulated gripper tip is from the logged one, for stock
